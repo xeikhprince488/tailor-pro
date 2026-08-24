@@ -1,0 +1,37 @@
+export enum ErrorCode {
+  CUSTOMER_NOT_FOUND = 'CUSTOMER_NOT_FOUND',
+  ORDER_NOT_FOUND = 'ORDER_NOT_FOUND',
+  WORKER_NOT_FOUND = 'WORKER_NOT_FOUND',
+  CATEGORY_NOT_FOUND = 'CATEGORY_NOT_FOUND',
+  INVALID_STATUS_TRANSITION = 'INVALID_STATUS_TRANSITION',
+  DUPLICATE_BUSINESS_NUMBER = 'DUPLICATE_BUSINESS_NUMBER',
+  INVALID_MEASUREMENT = 'INVALID_MEASUREMENT',
+  REQUIRED_MEASUREMENT_MISSING = 'REQUIRED_MEASUREMENT_MISSING',
+  WORKER_INACTIVE = 'WORKER_INACTIVE',
+  ORDER_ALREADY_ASSIGNED = 'ORDER_ALREADY_ASSIGNED',
+  INVALID_PAYMENT = 'INVALID_PAYMENT',
+  PAYMENT_EXCEEDS_TOTAL = 'PAYMENT_EXCEEDS_TOTAL',
+  PAYMENT_NOT_FOUND = 'PAYMENT_NOT_FOUND',
+  DATABASE_ERROR = 'DATABASE_ERROR',
+  DATABASE_INTEGRITY_ERROR = 'DATABASE_INTEGRITY_ERROR',
+  BACKUP_ERROR = 'BACKUP_ERROR',
+  RESTORE_ERROR = 'RESTORE_ERROR',
+  VALIDATION_ERROR = 'VALIDATION_ERROR',
+  ASSET_ERROR = 'ASSET_ERROR',
+  ORDER_NOT_ASSIGNED = 'ORDER_NOT_ASSIGNED',
+}
+
+export class AppError extends Error {
+  public readonly code: ErrorCode;
+  public readonly statusCode: number;
+  public readonly details?: unknown;
+
+  constructor(message: string, code: ErrorCode, statusCode = 400, details?: unknown) {
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
+    this.statusCode = statusCode;
+    this.details = details;
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}

@@ -1,0 +1,233 @@
+// Tailor Shop Management System - Prisma Schema (SQLite)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id               String    @id @default(uuid())
+  customerNumber   String    @unique
+  customerSeq      Int       @default(1)
+  name             String
+  phone            String
+  alternativePhone String?
+  email            String?
+  address          String
+  city             String    @default("Lahore")
+  reference        String?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  orders Order[]
+
+  @@index([customerNumber])
+  @@index([phone])
+  @@index([name])
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  status      String    @default("Active")
+  parentId    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  measurements Measurement[]
+  orders       Order[]
+
+  @@index([name])
+  @@index([status])
+}
+
+model Measurement {
+  id          String    @id @default(uuid())
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name        String
+  valueType   String    @default("NUMBER") // NUMBER, TEXT, OPTION
+  unit        String?   @default("inches")
+  required    Boolean   @default(true)
+  imagePath   String?
+  sortOrder   Int       @default(1)
+  options     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([categoryId])
+}
+
+model Order {
+  id                    String    @id @default(uuid())
+  orderNumber           String    @unique
+  orderSeq              Int       @default(1)
+  customerId            String
+  customer              Customer  @relation(fields: [customerId], references: [id])
+  customerNumber        Int
+  customerName          String
+  customerPhone         String
+  categoryId            String
+  category              Category  @relation(fields: [categoryId], references: [id])
+  categoryName          String
+  bookingDate           String
+  deliveryDate          String
+  priority              String    @default("Normal") // Normal, Urgent, Express
+  status                String    @default("Pending") // Pending, In Progress, Ready, Delivered, Cancelled
+  assignmentStatus      String    @default("Unassigned") // Unassigned, Assigned
+  totalAmount           Float
+  advancePaid           Float     @default(0)
+  discount              Float     @default(0)
+  remainingBalance      Float     @default(0)
+  notes                 String?
+  fabricColor           String?
+  fabricType            String?
+  collarStyle           String?
+  pocketStyle           String?
+  designNotes           String?
+  specialInstructions   String?
+  otherInstructions     String?
+  orderReferenceImage   String?
+  cancellationReason    String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  deletedAt             DateTime?
+
+  measurements        OrderMeasurement[]
+  assignments         WorkerAssignment[]
+  payments            Payment[]
+  history             OrderHistory[]
+  receipts            Receipt[]
+
+  @@index([orderNumber])
+  @@index([customerId])
+  @@index([categoryId])
+  @@index([deliveryDate])
+  @@index([status])
+  @@index([assignmentStatus])
+}
+
+model OrderMeasurement {
+  id              String   @id @default(uuid())
+  orderId         String
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  measurementId   String?
+  measurementName String
+  value           String
+  unit            String?  @default("inches")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+model Worker {
+  id           String    @id @default(uuid())
+  workerId     String    @unique
+  workerNumber Int       @default(1)
+  name         String
+  phone        String
+  status       String    @default("Active") // Active, Inactive
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  assignments WorkerAssignment[]
+
+  @@index([workerId])
+  @@index([phone])
+}
+
+model WorkerAssignment {
+  id         String    @id @default(uuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  workerId   String
+  worker     Worker    @relation(fields: [workerId], references: [id])
+  assignedAt DateTime  @default(now())
+  removedAt  DateTime?
+  status     String    @default("ACTIVE") // ACTIVE, HISTORICAL
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  receipts   Receipt[]
+
+  @@index([orderId])
+  @@index([workerId])
+  @@index([status])
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount      Float
+  paymentType String   @default("ADVANCE") // ADVANCE, PARTIAL, FINAL, OTHER
+  paymentDate String
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+model OrderHistory {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  event       String
+  description String?
+  timestamp   String
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model Settings {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  category  String   @default("general")
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+model NumberSequence {
+  id           String   @id @default(uuid())
+  type         String   @unique // CUSTOMER, ORDER, WORKER, RECEIPT
+  prefix       String
+  currentValue Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@index([type])
+}
+
+model Receipt {
+  id                 String            @id @default(uuid())
+  receiptNumber      String            @unique
+  receiptSeq         Int               @default(1)
+  orderId            String
+  order              Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  receiptType        String            // CUSTOMER, WORKER
+  workerAssignmentId String?
+  workerAssignment   WorkerAssignment? @relation(fields: [workerAssignmentId], references: [id], onDelete: SetNull)
+  snapshotData       String            // JSON snapshot of complete historical receipt state
+  generatedAt        DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([orderId])
+  @@index([receiptType])
+  @@index([receiptNumber])
+}
