@@ -22,9 +22,12 @@ export interface ApiResponse<T> {
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {
   const url = `${API_BASE_URL}${endpoint}`;
-  const headers = {
+  const token = localStorage.getItem('auth_token');
+
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options?.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...((options?.headers as Record<string, string>) || {}),
   };
 
   try {
@@ -35,6 +38,9 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<ApiR
 
     const data: ApiResponse<T> = await response.json();
     if (!response.ok) {
+      if (response.status === 401 && endpoint !== '/auth/login') {
+        localStorage.removeItem('auth_token');
+      }
       throw new Error(data.message || `HTTP Error ${response.status}`);
     }
 

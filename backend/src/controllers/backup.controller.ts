@@ -17,7 +17,6 @@ export const getBackupStatus = async (_req: Request, res: Response, next: NextFu
 export const exportBackup = async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const result = await backupService.createBackupPackage();
-    // Send file for download or return path info
     if (fs.existsSync(result.filePath)) {
       res.download(result.filePath, result.filename);
     } else {

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { getNextCustomerNumber } from '../utils/numberGenerator.js';
 
@@ -11,14 +12,14 @@ export interface CustomerQueryOptions {
 
 export class CustomerService {
   async getAllCustomers(options?: CustomerQueryOptions) {
-    const where: any = { deletedAt: null };
+    const where: Prisma.CustomerWhereInput = { deletedAt: null };
 
     if (options?.search) {
       const q = options.search.trim();
       const numClean = q.replace(/^CUS-/i, '').replace(/^#/, '').trim();
       const isNum = !isNaN(Number(numClean)) && numClean !== '';
 
-      const searchConditions: any[] = [
+      const searchConditions: Prisma.CustomerWhereInput[] = [
         { customerNumber: { contains: q } },
         { name: { contains: q } },
         { phone: { contains: q } },
@@ -34,7 +35,7 @@ export class CustomerService {
     }
 
     // Determine sorting
-    let orderBy: any = { customerSeq: 'asc' };
+    let orderBy: Prisma.CustomerOrderByWithRelationInput = { customerSeq: 'asc' };
     if (options?.sortBy) {
       switch (options.sortBy) {
         case 'numAsc':
@@ -49,61 +50,55 @@ export class CustomerService {
         case 'nameDesc':
           orderBy = { name: 'desc' };
           break;
-        case 'phoneAsc':
-          orderBy = { phone: 'asc' };
-          break;
-        case 'phoneDesc':
-          orderBy = { phone: 'desc' };
-          break;
-        case 'latest':
-          orderBy = { createdAt: 'desc' };
-          break;
-        case 'oldest':
+        case 'dateAsc':
           orderBy = { createdAt: 'asc' };
           break;
-        default:
-          orderBy = { customerSeq: 'asc' };
+        case 'dateDesc':
+          orderBy = { createdAt: 'desc' };
+          break;
       }
     }
 
-    const page = options?.page ? Math.max(1, options.page) : undefined;
-    const limit = options?.limit ? Math.max(1, options.limit) : undefined;
+    const page = options?.page && options.page > 0 ? options.page : 1;
+    const limit = options?.limit && options.limit > 0 ? options.limit : 50;
+    const skip = (page - 1) * limit;
 
-    const total = await prisma.customer.count({ where });
-
-    const customers = await prisma.customer.findMany({
-      where,
-      orderBy,
-      skip: page && limit ? (page - 1) * limit : undefined,
-      take: limit,
-      include: {
-        _count: {
-          select: { orders: { where: { deletedAt: null } } },
-        },
-        orders: {
-          where: { deletedAt: null },
-          select: {
-            id: true,
-            totalAmount: true,
-            advancePaid: true,
-            discount: true,
-            bookingDate: true,
-            deliveryDate: true,
-            status: true,
+    const [total, customers] = await Promise.all([
+      prisma.customer.count({ where }),
+      prisma.customer.findMany({
+        where,
+        orderBy,
+        skip,
+        take: limit,
+        include: {
+          orders: {
+            where: { deletedAt: null },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: {
+              id: true,
+              totalAmount: true,
+              advancePaid: true,
+              discount: true,
+              bookingDate: true,
+              deliveryDate: true,
+              status: true,
+            },
           },
-          orderBy: { bookingDate: 'desc' },
-          take: 1,
+          _count: {
+            select: { orders: { where: { deletedAt: null } } },
+          },
         },
-      },
-    });
+      }),
+    ]);
 
     return {
       customers,
       pagination: {
+        page,
+        limit,
         total,
-        page: page || 1,
-        limit: limit || total,
-        totalPages: limit ? Math.max(1, Math.ceil(total / limit)) : 1,
+        totalPages: Math.ceil(total / limit) || 1,
       },
     };
   }
@@ -112,12 +107,9 @@ export class CustomerService {
     return prisma.customer.findFirst({
       where: { id, deletedAt: null },
       include: {
-        _count: {
-          select: { orders: { where: { deletedAt: null } } },
-        },
         orders: {
           where: { deletedAt: null },
-          orderBy: { bookingDate: 'desc' },
+          orderBy: { createdAt: 'desc' },
         },
       },
     });
@@ -135,7 +127,6 @@ export class CustomerService {
   }) {
     return prisma.$transaction(async (tx) => {
       const { formatted, seq } = await getNextCustomerNumber('CUS', tx);
-
       return tx.customer.create({
         data: {
           ...data,
@@ -146,20 +137,23 @@ export class CustomerService {
     }, { timeout: 15000 });
   }
 
-  async updateCustomer(id: string, data: any) {
+  async updateCustomer(id: string, data: Prisma.CustomerUpdateInput) {
     // Prevent modifying system controlled fields
-    const { id: _, customerNumber, customerSeq, createdAt, updatedAt, deletedAt, ...allowedData } = data;
+    const { id: _, customerNumber, customerSeq, createdAt, updatedAt, deletedAt, ...allowedData } = data as Record<string, unknown>;
 
     return prisma.customer.update({
       where: { id },
-      data: allowedData,
+      data: allowedData as Prisma.CustomerUpdateInput,
     });
   }
 
   async softDeleteCustomer(id: string) {
+    const now = new Date();
     return prisma.customer.update({
       where: { id },
-      data: { deletedAt: new Date() },
+      data: {
+        deletedAt: now,
+      },
     });
   }
 }

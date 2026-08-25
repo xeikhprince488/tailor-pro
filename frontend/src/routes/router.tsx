@@ -5,6 +5,7 @@ import { CustomersPage } from '@/features/customers/pages/CustomersPage';
 import { OrdersPage } from '@/features/orders/pages/OrdersPage';
 import { CategoryGridPage } from '@/features/categories/pages/CategoryGridPage';
 import { WorkersPage } from '@/features/workers/pages/WorkersPage';
+import { UserManagementPage } from '@/features/users/pages/UserManagementPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { BackupPage } from '@/features/backup/pages/BackupPage';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -18,15 +19,15 @@ import { SettingsProvider } from '@/features/settings/context/SettingsContext';
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Public */}
-        <Route path="/" element={<LoginPage />} />
+      <SettingsProvider>
+        <Routes>
+          {/* Public / Auth */}
+          <Route path="/" element={<LoginPage />} />
 
-        {/* Protected — all providers here so any page can access state */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <SettingsProvider>
+          {/* Protected Operational Routes */}
+          <Route
+            element={
+              <ProtectedRoute>
                 <CategoriesProvider>
                   <CustomersProvider>
                     <WorkersProvider>
@@ -36,33 +37,49 @@ export function AppRouter() {
                     </WorkersProvider>
                   </CustomersProvider>
                 </CategoriesProvider>
-              </SettingsProvider>
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/dashboard" element={<DashboardPage />} />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<DashboardPage />} />
 
-          {/* Module 3 — Customers */}
-          <Route path="/customers" element={<CustomersPage />} />
+            {/* Operational Modules (Admin & Staff) */}
+            <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/categories" element={<CategoryGridPage mode="category" />} />
+            <Route path="/subcategories" element={<CategoryGridPage mode="subcategory" />} />
+            <Route path="/categories/*" element={<Navigate to="/categories" replace />} />
+            <Route path="/workers" element={<WorkersPage />} />
 
-          {/* Module 3 — Orders */}
-          <Route path="/orders" element={<OrdersPage />} />
+            {/* Administrative Modules (ADMIN Only) */}
+            <Route
+              path="/users"
+              element={
+                <ProtectedRoute adminOnly>
+                  <UserManagementPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute adminOnly>
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/backup"
+              element={
+                <ProtectedRoute adminOnly>
+                  <BackupPage />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
 
-          {/* Module 2 — Categories */}
-          <Route path="/categories" element={<CategoryGridPage mode="category" />} />
-          <Route path="/subcategories" element={<CategoryGridPage mode="subcategory" />} />
-          <Route path="/categories/*" element={<Navigate to="/categories" replace />} />
-
-          {/* Module 4 — Workers */}
-          <Route path="/workers" element={<WorkersPage />} />
-
-          {/* Module 8 — Settings & Backup */}
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/backup" element={<BackupPage />} />
-        </Route>
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </SettingsProvider>
     </BrowserRouter>
   );
 }

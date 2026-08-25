@@ -394,7 +394,7 @@ function CustomerTile({ customer, index, tileBg, stats, onClick, onEdit, onDelet
       </div>
 
       {/* Stats */}
-      <div className="flex items-center gap-2">
+      <div className="flex justify-center flex-col gap-2">
         <span className="flex items-center gap-1 text-[11px] font-semibold text-[#0D3791]">
           <ShoppingBag size={11} />{stats.totalOrders} {stats.totalOrders === 1 ? 'Order' : 'Orders'}
         </span>

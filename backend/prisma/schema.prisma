@@ -231,3 +231,20 @@ model Receipt {
   @@index([receiptType])
   @@index([receiptNumber])
 }
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  username     String    @unique
+  passwordHash String
+  role         String?   @default("ADMIN")
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([username])
+  @@index([isActive])
+}
+

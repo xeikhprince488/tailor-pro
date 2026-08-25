@@ -4,7 +4,7 @@ import { X, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOrdersContext } from '../context/OrdersContext';
 import { useSettingsContext } from '@/features/settings/context/SettingsContext';
-import { formatCustomerNumber } from '@/features/customers/pages/CustomersPage';
+import { formatCustomerNumber } from '@/utils/formatters';
 import type { Order, Receipt } from '@/types';
 
 interface WorkerReceiptModalProps {
@@ -45,6 +45,8 @@ export function WorkerReceiptModal({ order, receipt, onClose }: WorkerReceiptMod
     : [];
 
   const shopName = snap?.shopInfo?.name || settings.shopName || 'TAILOR PRO';
+  const shopAddress = snap?.shopInfo?.address || settings.shopAddress || '';
+  const shopPhone = snap?.shopInfo?.phone || settings.shopPhone || '';
   const logoUrl = snap?.shopInfo?.logoUrl || settings.logoUrl;
 
   useEffect(() => {
@@ -117,12 +119,18 @@ export function WorkerReceiptModal({ order, receipt, onClose }: WorkerReceiptMod
           <div id="printable-worker-receipt" className="flex-1 overflow-y-auto p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-3 font-mono text-xs text-slate-800">
             {/* Header */}
             <div className="text-center border-b border-slate-200 pb-2 space-y-0.5">
-              {logoUrl && (
+              {settings.showShopLogo && logoUrl && (
                 <img src={logoUrl} alt="Logo" className="w-9 h-9 object-contain mx-auto mb-1 rounded-lg" />
               )}
               <p className="font-bold text-sm text-slate-800 tracking-wider uppercase">
                 {shopName}
               </p>
+              {settings.showShopAddress && shopAddress && (
+                <p className="text-[10px] text-slate-500 font-sans">{shopAddress}</p>
+              )}
+              {settings.showShopPhone && shopPhone && (
+                <p className="text-[10px] text-slate-500 font-sans">Ph: {shopPhone}</p>
+              )}
               <div className="pt-1 border-t border-dashed border-slate-200 mt-1">
                 <p className="text-xs font-bold text-slate-800 font-sans tracking-wide">
                   WORKER / STITCHER RECEIPT
@@ -149,10 +157,12 @@ export function WorkerReceiptModal({ order, receipt, onClose }: WorkerReceiptMod
                 <span className="text-slate-500">Category:</span>
                 <span className="font-semibold">{categoryName}</span>
               </div>
-              <div className="flex justify-between bg-blue-50/80 p-1 rounded font-sans text-xs">
-                <span className="text-slate-600 font-medium">Assigned Worker:</span>
-                <span className="font-bold text-[#0D3791]">{workerName} ({workerIdCode})</span>
-              </div>
+              {settings.showWorkerName !== false && (
+                <div className="flex justify-between bg-blue-50/80 p-1 rounded font-sans text-xs">
+                  <span className="text-slate-600 font-medium">Assigned Worker:</span>
+                  <span className="font-bold text-[#0D3791]">{workerName} ({workerIdCode})</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-slate-500">Assignment Date:</span>
                 <span>{assignedAt}</span>
@@ -165,10 +175,12 @@ export function WorkerReceiptModal({ order, receipt, onClose }: WorkerReceiptMod
                 <span className="text-slate-500">Delivery Date:</span>
                 <span className="font-bold text-amber-700">{deliveryDate}</span>
               </div>
-              <div className="flex justify-between text-[11px] font-sans pt-0.5">
-                <span className="text-slate-500">Payment Status:</span>
-                <span className="font-semibold text-slate-700">{paymentStatus}</span>
-              </div>
+              {settings.showPaymentStatus !== false && (
+                <div className="flex justify-between text-[11px] font-sans pt-0.5">
+                  <span className="text-slate-500">Payment Status:</span>
+                  <span className="font-semibold text-slate-700">{paymentStatus}</span>
+                </div>
+              )}
             </div>
 
             {/* Measurements Section */}

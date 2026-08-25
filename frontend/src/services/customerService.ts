@@ -68,7 +68,7 @@ export const customerService = {
     const res = await apiClient.get<CustomerApiRecord[]>(endpoint);
     return {
       customers: res.data || [],
-      pagination: (res as any).pagination,
+      pagination: res.pagination,
     };
   },
 

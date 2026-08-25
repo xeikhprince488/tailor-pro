@@ -99,11 +99,36 @@ async function runCustomerModuleTests() {
     assert(updated.name === 'Alpha Customer Updated', 'Customer name updated');
     assert(updated.customerNumber === cust1.customerNumber, 'Customer number remained immutable after update attempt');
 
-    // 12. Soft-Delete Customer
-    console.log('\nTest 12: Soft-Delete Customer');
+    // 12. Soft-Delete Customer & Cascade Delete Associated Orders
+    console.log('\nTest 12: Soft-Delete Customer & Cascade Delete Orders');
+    const custCat = await prisma.category.findFirst();
+    let testOrdId = '';
+    if (custCat) {
+      const testOrd = await prisma.order.create({
+        data: {
+          orderNumber: `ORD-CUSTDEL-${Math.floor(Math.random() * 90000)}`,
+          customerId: cust2.id,
+          customerNumber: cust2.customerSeq,
+          customerName: cust2.name,
+          customerPhone: cust2.phone,
+          categoryId: custCat.id,
+          categoryName: custCat.name,
+          bookingDate: '2026-08-25',
+          deliveryDate: '2026-09-01',
+          totalAmount: 3000,
+        },
+      });
+      testOrdId = testOrd.id;
+    }
+
     await customerService.softDeleteCustomer(cust2.id);
     const postDelete = await customerService.getCustomerById(cust2.id);
     assert(postDelete === null, 'Soft-deleted customer no longer appears in active list queries');
+
+    if (testOrdId) {
+      const deletedOrd = await prisma.order.findFirst({ where: { id: testOrdId, deletedAt: null } });
+      assert(deletedOrd === null, 'Associated customer orders automatically soft-deleted when customer deleted');
+    }
 
     console.log(`\n----------------------------------------`);
     console.log(`📊 Test Summary: ${passed} Passed, ${failed} Failed`);

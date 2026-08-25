@@ -1,0 +1,56 @@
+{
+  "name": "tailor-shop-management-system",
+  "version": "1.0.0",
+  "description": "Tailor Shop Management System - Production Offline Windows Desktop App",
+  "author": "Tailor System Team",
+  "main": "electron/main.js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win zip dir"
+  },
+  "build": {
+    "appId": "com.tailorshop.management",
+    "productName": "Tailor Shop Management System",
+    "copyright": "Copyright © 2026 Tailor System",
+    "icon": "electron/assets/main_logo.ico",
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/@prisma/engines/**",
+      "**/electron/template.db"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "frontend/dist/**/*",
+      "backend/dist/**/*",
+      "backend/prisma/**/*",
+      "backend/package.json",
+      "backend/node_modules/**/*"
+    ],
+    "win": {
+      "icon": "electron/assets/main_logo.ico",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "verifyUpdateCodeSignature": false
+    },
+    "forceCodeSigning": false
+  }

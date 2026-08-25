@@ -486,7 +486,7 @@ export function WorkerWorkQueue() {
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Assignment</label>
                       <select
                         value={assignmentFilter}
-                        onChange={(e) => setAssignmentFilter(e.target.value as any)}
+                        onChange={(e) => setAssignmentFilter(e.target.value as 'All' | 'Unassigned' | 'Assigned')}
                         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
                       >
                         <option value="All">All Assignment</option>
@@ -499,7 +499,7 @@ export function WorkerWorkQueue() {
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Order Status</label>
                       <select
                         value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value as any)}
+                        onChange={(e) => setStatusFilter(e.target.value as 'All' | OrderStatus)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
                       >
                         <option value="All">All Statuses</option>
@@ -543,7 +543,7 @@ export function WorkerWorkQueue() {
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Priority</label>
                       <select
                         value={priorityFilter}
-                        onChange={(e) => setPriorityFilter(e.target.value as any)}
+                        onChange={(e) => setPriorityFilter(e.target.value as 'All' | OrderPriority)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
                       >
                         <option value="All">All Priorities</option>
@@ -557,7 +557,7 @@ export function WorkerWorkQueue() {
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Payment</label>
                       <select
                         value={paymentFilter}
-                        onChange={(e) => setPaymentFilter(e.target.value as any)}
+                        onChange={(e) => setPaymentFilter(e.target.value as PaymentStatusFilter)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
                       >
                         <option value="All">All Payment</option>

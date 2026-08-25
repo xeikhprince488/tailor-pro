@@ -1,49 +1,32 @@
 import JSZip from 'jszip';
-import type {
-  BackupMetadata,
-  BackupValidationResult,
-  BackupHistoryItem,
-  BackupRestoreResult,
-  BackupStats,
-} from '../types/backupTypes';
+import type { BackupManifest, BackupValidationResult } from '@/types';
 
-// Initial Mock History Items
-const initialHistory: BackupHistoryItem[] = [
-  {
-    id: 'bak-hist-001',
-    date: '2026-08-23 18:30:12',
-    filename: 'TailorShop_Backup_2026-08-23_18-30-12.zip',
-    type: 'Full Backup',
-    size: '18.4 MB',
-    status: 'Successful',
-    createdAt: '2026-08-23T18:30:12Z',
-  },
-  {
-    id: 'bak-hist-002',
-    date: '2026-08-20 11:15:45',
-    filename: 'TailorShop_Backup_2026-08-20_11-15-45.zip',
-    type: 'Full Backup',
-    size: '16.9 MB',
-    status: 'Successful',
-    createdAt: '2026-08-20T11:15:45Z',
-  },
-];
+export interface BackupHistoryItem {
+  id: string;
+  filename: string;
+  date: string;
+  size: string;
+  status: 'Success' | 'Failed';
+  type: 'Manual' | 'Auto';
+  stats: {
+    customersCount: number;
+    ordersCount: number;
+    workersCount: number;
+    categoriesCount: number;
+    measurementsCount: number;
+    assetsCount: number;
+  };
+}
 
-class BackupService {
-  private history: BackupHistoryItem[] = [...initialHistory];
-
-  public getBackupHistory(): BackupHistoryItem[] {
-    return [...this.history];
+export class BackupService {
+  public formatSize(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   }
 
-  public deleteHistoryItem(id: string): void {
-    this.history = this.history.filter((item) => item.id !== id);
-  }
-
-  /**
-   * Generates a unique timestamped filename.
-   * Format: TailorShop_Backup_YYYY-MM-DD_HH-MM-SS.zip
-   */
   public generateBackupFilename(date: Date = new Date()): string {
     const pad = (n: number) => String(n).padStart(2, '0');
     const yyyy = date.getFullYear();
@@ -55,16 +38,13 @@ class BackupService {
     return `TailorShop_Backup_${yyyy}-${mm}-${dd}_${hh}-${min}-${ss}.zip`;
   }
 
-  /**
-   * Creates a complete ZIP backup package.
-   */
   public async createBackupPackage(
     currentData: {
-      customers: any[];
-      orders: any[];
-      workers: any[];
-      categories: any[];
-      settings: any;
+      customers: Array<Record<string, unknown>>;
+      orders: Array<{ id?: string; orderReferenceImage?: string } & Record<string, unknown>>;
+      workers: Array<Record<string, unknown>>;
+      categories: Array<{ id?: string; measurementFields?: Array<{ id?: string; referenceImage?: string }> }>;
+      settings: Record<string, unknown>;
     },
     onProgress?: (step: string, percent: number) => void
   ): Promise<{ filename: string; blob: Blob; sizeFormatted: string; historyItem: BackupHistoryItem }> {
@@ -72,59 +52,50 @@ class BackupService {
     const now = new Date();
     const filename = this.generateBackupFilename(now);
 
-    // Step 1: Preparing
     onProgress?.('Preparing Backup...', 10);
     await new Promise((r) => setTimeout(r, 200));
 
-    // Step 2: Database Backup
     onProgress?.('Backing Up Database...', 25);
-    const dbDump = JSON.stringify({
-      version: '1.0',
-      tables: {
-        customers: currentData.customers,
-        orders: currentData.orders,
-        workers: currentData.workers,
-        categories: currentData.categories,
-      },
+    const dbData = {
+      customers: currentData.customers,
+      orders: currentData.orders,
+      workers: currentData.workers,
+      categories: currentData.categories,
       exportedAt: now.toISOString(),
-    }, null, 2);
-    zip.folder('database')?.file('tailor-shop.db', dbDump);
+      version: '1.0',
+    };
+    zip.folder('database')?.file('database.json', JSON.stringify(dbData, null, 2));
     await new Promise((r) => setTimeout(r, 200));
 
-    // Step 3: Collecting Assets
     onProgress?.('Collecting Assets...', 40);
     let assetsCount = 0;
     const assetsFolder = zip.folder('assets');
 
-    // Collect Shop Logo if available
-    if (currentData.settings?.logoUrl) {
+    if (typeof currentData.settings?.logoUrl === 'string') {
       assetsFolder?.folder('logo')?.file('shop-logo.png', currentData.settings.logoUrl);
       assetsCount++;
     }
 
-    // Step 4: Collecting Measurement Images
     onProgress?.('Collecting Measurement Images...', 60);
     currentData.categories.forEach((cat) => {
-      cat.measurementFields?.forEach((f: any) => {
+      cat.measurementFields?.forEach((f) => {
         if (f.referenceImage) {
-          assetsFolder?.folder('measurements')?.file(`measurement-${f.id}.png`, f.referenceImage);
+          assetsFolder?.folder('measurements')?.file(`measurement-${f.id || 'ref'}.png`, f.referenceImage);
           assetsCount++;
         }
       });
     });
     await new Promise((r) => setTimeout(r, 200));
 
-    // Step 5: Collecting Order Images
     onProgress?.('Collecting Order Images...', 75);
     currentData.orders.forEach((o) => {
       if (o.orderReferenceImage) {
-        assetsFolder?.folder('orders')?.folder(o.id)?.file('design-image.jpg', o.orderReferenceImage);
+        assetsFolder?.folder('orders')?.folder(String(o.id || 'order'))?.file('design-image.jpg', o.orderReferenceImage);
         assetsCount++;
       }
     });
     await new Promise((r) => setTimeout(r, 200));
 
-    // Step 6: Config & Metadata
     onProgress?.('Collecting Shop Configuration...', 85);
     zip.folder('config')?.file('settings.json', JSON.stringify(currentData.settings || {}, null, 2));
 
@@ -133,56 +104,53 @@ class BackupService {
       0
     );
 
-    const metadata: BackupMetadata = {
-      applicationName: 'Tailor Shop Management System',
+    const manifest: BackupManifest = {
+      backupId: `bk-${Date.now()}`,
+      backupVersion: 1,
       applicationVersion: '1.0.0',
-      backupVersion: '1.0',
+      schemaVersion: '1.0',
       databaseVersion: '1',
-      backupType: 'full',
       createdAt: now.toISOString(),
-      platform: 'windows',
-      assetVersion: '1.0',
+      databaseFileName: 'dev.db',
+      assetCount: assetsCount,
       stats: {
         customersCount: currentData.customers.length,
         ordersCount: currentData.orders.length,
         workersCount: currentData.workers.length,
         categoriesCount: currentData.categories.length,
         measurementsCount: totalMeasurements,
+        paymentsCount: 0,
+        receiptsCount: 0,
+        assignmentsCount: 0,
+      },
+    };
+
+    zip.file('backup.json', JSON.stringify(manifest, null, 2));
+
+    onProgress?.('Creating ZIP Archive...', 95);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const sizeBytes = blob.size;
+    const sizeFormatted = this.formatSize(sizeBytes);
+
+    onProgress?.('Backup Complete', 100);
+
+    const historyItem: BackupHistoryItem = {
+      id: manifest.backupId,
+      filename,
+      date: now.toISOString(),
+      size: sizeFormatted,
+      status: 'Success',
+      type: 'Manual',
+      stats: {
+        ...manifest.stats,
         assetsCount,
       },
     };
 
-    zip.file('backup.json', JSON.stringify(metadata, null, 2));
-
-    // Step 7: Creating ZIP
-    onProgress?.('Creating ZIP Archive...', 95);
-    const blob = await zip.generateAsync({ type: 'blob' });
-    const sizeBytes = blob.size;
-    const sizeFormatted = (sizeBytes / (1024 * 1024)).toFixed(1) + ' MB';
-
-    // Step 8: Finalizing
-    onProgress?.('Finalizing Backup...', 100);
-
-    const historyItem: BackupHistoryItem = {
-      id: `bak-${Date.now()}`,
-      date: now.toLocaleString(),
-      filename,
-      type: 'Full Backup',
-      size: sizeFormatted,
-      status: 'Successful',
-      createdAt: now.toISOString(),
-    };
-
-    this.history.unshift(historyItem);
-
     return { filename, blob, sizeFormatted, historyItem };
   }
 
-  /**
-   * Saves the created ZIP file directly to the user's Downloads directory in the browser.
-   * (Electron native fallback: app.getPath('downloads'))
-   */
-  public triggerDownload(blob: Blob, filename: string): void {
+  public downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -193,95 +161,56 @@ class BackupService {
     URL.revokeObjectURL(url);
   }
 
-  /**
-   * Validates an uploaded `.zip` backup file.
-   */
-  public async validateBackupFile(file: File): Promise<BackupValidationResult> {
-    if (!file.name.endsWith('.zip')) {
-      return {
-        isValid: false,
-        errorReason: 'Selected file is not a valid .zip archive format.',
-      };
-    }
-
+  public async validateBackupPackage(file: File): Promise<BackupValidationResult> {
     try {
-      const zip = new JSZip();
-      const loadedZip = await zip.loadAsync(file);
+      const zip = await JSZip.loadAsync(file);
 
-      // Check backup.json
-      const backupJsonFile = loadedZip.file('backup.json');
-      if (!backupJsonFile) {
+      const manifestFile = zip.file('backup.json');
+      if (!manifestFile) {
         return {
           isValid: false,
-          errorReason: 'Invalid backup package: missing metadata manifest (backup.json).',
+          errorReason: 'Missing backup.json manifest file in the archive.',
         };
       }
 
-      const backupJsonText = await backupJsonFile.async('text');
-      const metadata: BackupMetadata = JSON.parse(backupJsonText);
+      const manifestText = await manifestFile.async('text');
+      let manifest: BackupManifest;
+      try {
+        manifest = JSON.parse(manifestText);
+      } catch {
+        return {
+          isValid: false,
+          errorReason: 'Invalid JSON format in backup.json manifest.',
+        };
+      }
 
-      // Check Database File
-      const dbFile = loadedZip.file('database/tailor-shop.db');
+      if (!manifest.backupVersion || !manifest.stats) {
+        return {
+          isValid: false,
+          errorReason: 'Manifest missing required metadata fields.',
+        };
+      }
+
+      const dbFile = zip.file('database/database.json') || zip.file('database/dev.db');
       if (!dbFile) {
         return {
           isValid: false,
-          errorReason: 'Invalid backup package: missing database file (database/tailor-shop.db).',
+          errorReason: 'Missing database in archive.',
         };
       }
 
       return {
         isValid: true,
-        metadata,
-        fileSize: file.size,
-        databaseValid: true,
-        assetsValid: true,
-        configValid: true,
+        manifest,
+        integrityCheckPassed: true,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Backup failed';
       return {
         isValid: false,
-        errorReason: `Failed to read ZIP file: ${err.message || 'Corrupted or unreadable archive.'}`,
+        errorReason: `Failed to read ZIP file: ${msg || 'Corrupted or unreadable archive.'}`,
       };
     }
-  }
-
-  /**
-   * Performs the backup restoration process.
-   */
-  public async restoreBackupPackage(
-    file: File,
-    onProgress?: (step: string, percent: number) => void
-  ): Promise<BackupRestoreResult> {
-    onProgress?.('Validating Backup Package...', 10);
-    await new Promise((r) => setTimeout(r, 200));
-
-    const validation = await this.validateBackupFile(file);
-    if (!validation.isValid || !validation.metadata) {
-      return {
-        success: false,
-        message: validation.errorReason || 'Backup validation failed.',
-      };
-    }
-
-    onProgress?.('Preparing Restore...', 25);
-    await new Promise((r) => setTimeout(r, 200));
-
-    onProgress?.('Backing Up Current Data...', 40);
-    await new Promise((r) => setTimeout(r, 200));
-
-    onProgress?.('Restoring Database File...', 60);
-    await new Promise((r) => setTimeout(r, 200));
-
-    onProgress?.('Restoring Application Assets...', 80);
-    await new Promise((r) => setTimeout(r, 200));
-
-    onProgress?.('Restoring Configuration & Finalizing...', 100);
-    await new Promise((r) => setTimeout(r, 200));
-
-    return {
-      success: true,
-      restoredStats: validation.metadata.stats,
-    };
   }
 }
 

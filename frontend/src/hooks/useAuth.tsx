@@ -1,65 +1,131 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import { type AuthState, type User } from '@/types';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { authService } from '@/services/authService';
+import type { UserResponse, UserRole } from '@/types';
 
-interface AuthContextValue extends AuthState {
-  login: (username: string, password: string, rememberMe: boolean) => boolean;
-  logout: () => void;
-}
-
-const MOCK_USER: User = {
-  id: 'user-001',
-  username: 'admin',
-  displayName: 'Ahmad Admin',
-  role: 'Administrator',
-};
-
-const VALID_CREDENTIALS = { username: 'admin', password: 'admin123' };
-
-function getStoredAuth(): AuthState {
-  try {
-    const ls = localStorage.getItem('tailor_auth');
-    if (ls) return JSON.parse(ls) as AuthState;
-    const ss = sessionStorage.getItem('tailor_auth');
-    if (ss) return JSON.parse(ss) as AuthState;
-  } catch {
-    // ignore
-  }
-  return { user: null, isAuthenticated: false };
+interface AuthContextValue {
+  user: UserResponse | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  isStaff: boolean;
+  loading: boolean;
+  needsFirstRunSetup: boolean;
+  checkSetupStatus: () => Promise<boolean>;
+  createInitialAdmin: (data: { name: string; username: string; password: string }) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [authState, setAuthState] = useState<AuthState>(getStoredAuth);
+  const [user, setUser] = useState<UserResponse | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
+  const [loading, setLoading] = useState<boolean>(true);
+  const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState<boolean>(false);
 
-  const login = useCallback(
-    (username: string, password: string, rememberMe: boolean): boolean => {
-      if (
-        username === VALID_CREDENTIALS.username &&
-        password === VALID_CREDENTIALS.password
-      ) {
-        const newState: AuthState = { user: MOCK_USER, isAuthenticated: true };
-        setAuthState(newState);
-        if (rememberMe) {
-          localStorage.setItem('tailor_auth', JSON.stringify(newState));
-        } else {
-          sessionStorage.setItem('tailor_auth', JSON.stringify(newState));
-        }
-        return true;
-      }
+  const checkSetupStatus = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await authService.getSetupStatus();
+      setNeedsFirstRunSetup(!res.hasUsers);
+      return !res.hasUsers;
+    } catch {
       return false;
-    },
-    []
-  );
-
-  const logout = useCallback(() => {
-    setAuthState({ user: null, isAuthenticated: false });
-    localStorage.removeItem('tailor_auth');
-    sessionStorage.removeItem('tailor_auth');
+    }
   }, []);
 
+  const initializeAuth = useCallback(async () => {
+    setLoading(true);
+    try {
+      const isSetupNeeded = await checkSetupStatus();
+      if (isSetupNeeded) {
+        setUser(null);
+        setToken(null);
+        localStorage.removeItem('auth_token');
+        setLoading(false);
+        return;
+      }
+
+      const storedToken = localStorage.getItem('auth_token');
+      if (storedToken) {
+        const currentUser = await authService.getCurrentUser();
+        setUser(currentUser);
+        setToken(storedToken);
+      } else {
+        setUser(null);
+        setToken(null);
+      }
+    } catch {
+      // Token invalid or expired
+      localStorage.removeItem('auth_token');
+      setUser(null);
+      setToken(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [checkSetupStatus]);
+
+  useEffect(() => {
+    initializeAuth();
+  }, [initializeAuth]);
+
+  const createInitialAdmin = useCallback(async (data: { name: string; username: string; password: string }) => {
+    setLoading(true);
+    try {
+      const session = await authService.createInitialAdmin(data);
+      localStorage.setItem('auth_token', session.token);
+      setToken(session.token);
+      setUser(session.user);
+      setNeedsFirstRunSetup(false);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const login = useCallback(async (username: string, password: string) => {
+    setLoading(true);
+    try {
+      const session = await authService.login(username, password);
+      localStorage.setItem('auth_token', session.token);
+      setToken(session.token);
+      setUser(session.user);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    setLoading(true);
+    try {
+      await authService.logout();
+    } finally {
+      localStorage.removeItem('auth_token');
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+    }
+  }, []);
+
+  const isAuthenticated = !!user && !!token;
+  const isAdmin = user?.role === 'ADMIN';
+  const isStaff = user?.role === 'STAFF';
+
   return (
-    <AuthContext.Provider value={{ ...authState, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated,
+        isAdmin,
+        isStaff,
+        loading,
+        needsFirstRunSetup,
+        checkSetupStatus,
+        createInitialAdmin,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

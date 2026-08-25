@@ -59,9 +59,9 @@ export function CustomersProvider({ children }: { children: ReactNode }) {
       if (res.pagination) {
         setPagination(res.pagination);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load customers from backend API:', err);
-      const msg = err.message || 'Unable to connect to the local database. Please try again.';
+      const msg = err instanceof Error ? err.message : 'Unable to connect to local database.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -89,8 +89,8 @@ export function CustomersProvider({ children }: { children: ReactNode }) {
       setRawRecords((prev) => [createdRecord, ...prev]);
       setCustomers((prev) => [mapped, ...prev]);
       return mapped;
-    } catch (err: any) {
-      const msg = err.message || 'Failed to create customer';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create customer';
       toast.error(msg);
       throw err;
     }
@@ -112,8 +112,8 @@ export function CustomersProvider({ children }: { children: ReactNode }) {
       const mapped = mapApiToCustomer(updatedRecord);
       setRawRecords((prev) => prev.map((r) => (r.id === id ? updatedRecord : r)));
       setCustomers((prev) => prev.map((c) => (c.id === id ? mapped : c)));
-    } catch (err: any) {
-      const msg = err.message || 'Failed to update customer';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update customer';
       toast.error(msg);
       throw err;
     }
@@ -124,8 +124,8 @@ export function CustomersProvider({ children }: { children: ReactNode }) {
       await customerService.deleteCustomer(id);
       setRawRecords((prev) => prev.filter((r) => r.id !== id));
       setCustomers((prev) => prev.filter((c) => c.id !== id));
-    } catch (err: any) {
-      const msg = err.message || 'Failed to delete customer';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete customer';
       toast.error(msg);
       throw err;
     }

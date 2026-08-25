@@ -3,28 +3,37 @@ import { settingsService } from '../services/settings.service.js';
 
 export async function getSettings(_req: Request, res: Response, next: NextFunction) {
   try {
-    const settings = await settingsService.getAllSettings();
-    return res.json({ success: true, data: settings });
+    const settings = await settingsService.getSettings();
+    return res.status(200).json({
+      success: true,
+      data: settings,
+    });
   } catch (error) {
     next(error);
   }
 }
 
-export async function updateSetting(req: Request, res: Response, next: NextFunction) {
+export async function updateSettings(req: Request, res: Response, next: NextFunction) {
   try {
-    const { key, value, category } = req.body;
-    const setting = await settingsService.updateSetting(key, value, category);
-    return res.json({ success: true, data: setting });
+    const updated = await settingsService.updateSettings(req.body);
+    return res.status(200).json({
+      success: true,
+      data: updated,
+      message: 'Settings saved successfully',
+    });
   } catch (error) {
     next(error);
   }
 }
 
-export async function updateMultipleSettings(req: Request, res: Response, next: NextFunction) {
+export async function resetSettings(_req: Request, res: Response, next: NextFunction) {
   try {
-    const settings = req.body.settings || req.body;
-    await settingsService.updateMultipleSettings(settings);
-    return res.json({ success: true, message: 'Settings updated successfully' });
+    const defaults = await settingsService.resetToDefaults();
+    return res.status(200).json({
+      success: true,
+      data: defaults,
+      message: 'Settings reset to factory defaults',
+    });
   } catch (error) {
     next(error);
   }

@@ -38,7 +38,9 @@ export interface CreateOrderInput {
   assignmentStatus?: 'Unassigned' | 'Assigned';
   totalAmount: number;
   advancePaid?: number;
+  advanceAmount?: number;
   discount?: number;
+  discountAmount?: number;
   measurements: Record<string, string | number | boolean>;
   notes?: string;
   fabricColor?: string;

@@ -4,7 +4,7 @@ import { X, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOrdersContext } from '../context/OrdersContext';
 import { useSettingsContext } from '@/features/settings/context/SettingsContext';
-import { formatCustomerNumber } from '@/features/customers/pages/CustomersPage';
+import { formatCustomerNumber, formatCurrency } from '@/utils/formatters';
 import type { Order, Receipt } from '@/types';
 
 interface CustomerReceiptModalProps {
@@ -51,7 +51,7 @@ export function CustomerReceiptModal({ order, receipt, onClose }: CustomerReceip
   const shopName = snap?.shopInfo?.name || settings.shopName || 'TAILOR PRO';
   const shopAddress = snap?.shopInfo?.address || settings.shopAddress || '';
   const shopPhone = snap?.shopInfo?.phone || settings.shopPhone || '';
-  const shopCity = snap?.shopInfo?.city || settings.city || 'Lahore';
+  const shopCity = snap?.shopInfo?.city || settings.city || 'Burewala';
   const logoUrl = snap?.shopInfo?.logoUrl || settings.logoUrl;
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function CustomerReceiptModal({ order, receipt, onClose }: CustomerReceip
                 {logoUrl ? (
                   <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
                 ) : (
-                  <span>TP</span>
+                  <span>{shopName.substring(0, 2).toUpperCase()}</span>
                 )}
               </div>
               <div>
@@ -129,14 +129,18 @@ export function CustomerReceiptModal({ order, receipt, onClose }: CustomerReceip
             
             {/* Shop Header */}
             <div className="text-center border-b border-slate-200 pb-2.5 space-y-0.5">
-              {logoUrl && (
+              {settings.showShopLogo && logoUrl && (
                 <img src={logoUrl} alt="Shop Logo" className="w-10 h-10 object-contain mx-auto mb-1 rounded-lg" />
               )}
               <p className="font-bold text-sm text-[#0D3791] tracking-wider uppercase">
                 {shopName}
               </p>
-              {shopAddress && <p className="text-[10px] text-slate-500 font-sans">{shopAddress}, {shopCity}</p>}
-              {shopPhone && <p className="text-[10px] text-slate-500 font-sans">Ph: {shopPhone}</p>}
+              {settings.showShopAddress && shopAddress && (
+                <p className="text-[10px] text-slate-500 font-sans">{shopAddress}{shopCity ? `, ${shopCity}` : ''}</p>
+              )}
+              {settings.showShopPhone && shopPhone && (
+                <p className="text-[10px] text-slate-500 font-sans">Ph: {shopPhone}</p>
+              )}
               
               <div className="pt-1.5 border-t border-dashed border-slate-200 mt-1">
                 <p className="text-xs font-bold text-slate-800 font-sans tracking-wide">
@@ -148,36 +152,48 @@ export function CustomerReceiptModal({ order, receipt, onClose }: CustomerReceip
 
             {/* Order & Customer Info */}
             <div className="space-y-1 border-b border-slate-200 pb-2">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Order #:</span>
-                <span className="font-bold text-[#0D3791]">{orderNumber}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Customer #:</span>
-                <span className="font-bold text-[#0D3791]">{formatCustomerNumber(customerNumber)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Customer:</span>
-                <span className="font-semibold">{customerName}</span>
-              </div>
-              {customerPhone && (
+              {settings.customerReceiptShowOrderNumber !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Order #:</span>
+                  <span className="font-bold text-[#0D3791]">{orderNumber}</span>
+                </div>
+              )}
+              {settings.customerReceiptShowCustomerNumber !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Customer #:</span>
+                  <span className="font-bold text-[#0D3791]">{formatCustomerNumber(customerNumber)}</span>
+                </div>
+              )}
+              {settings.customerReceiptShowCustomerName !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Customer:</span>
+                  <span className="font-semibold">{customerName}</span>
+                </div>
+              )}
+              {settings.customerReceiptShowCustomerPhone !== false && customerPhone && (
                 <div className="flex justify-between">
                   <span className="text-slate-500">Phone:</span>
                   <span>{customerPhone}</span>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span className="text-slate-500">Category:</span>
-                <span className="font-semibold">{categoryName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Order Date:</span>
-                <span>{bookingDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Delivery Date:</span>
-                <span className="font-bold text-amber-700">{deliveryDate}</span>
-              </div>
+              {settings.customerReceiptShowCategory !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Category:</span>
+                  <span className="font-semibold">{categoryName}</span>
+                </div>
+              )}
+              {settings.customerReceiptShowBookingDate !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Order Date:</span>
+                  <span>{bookingDate}</span>
+                </div>
+              )}
+              {settings.customerReceiptShowDeliveryDate !== false && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Delivery Date:</span>
+                  <span className="font-bold text-amber-700">{deliveryDate}</span>
+                </div>
+              )}
             </div>
 
             {/* Measurements Section */}
@@ -196,37 +212,49 @@ export function CustomerReceiptModal({ order, receipt, onClose }: CustomerReceip
             )}
 
             {/* Payment Section */}
-            <div className="space-y-1 border-b border-slate-200 pb-2">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-sans mb-1">Payment Summary</p>
-              <div className="flex justify-between">
-                <span>Total Amount:</span>
-                <span className="font-semibold">Rs {totalAmount.toLocaleString()}</span>
+            {settings.showPaymentSummary !== false && (
+              <div className="space-y-1 border-b border-slate-200 pb-2">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-sans mb-1">Payment Summary</p>
+                {settings.customerReceiptShowTotalAmount !== false && (
+                  <div className="flex justify-between">
+                    <span>Total Amount:</span>
+                    <span className="font-semibold">{formatCurrency(totalAmount, settings.currency)}</span>
+                  </div>
+                )}
+                {settings.customerReceiptShowDiscount !== false && discount > 0 && (
+                  <div className="flex justify-between text-slate-500">
+                    <span>Discount:</span>
+                    <span>- {formatCurrency(discount, settings.currency)}</span>
+                  </div>
+                )}
+                {settings.customerReceiptShowAdvance !== false && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Paid Amount:</span>
+                    <span>{formatCurrency(advancePaid, settings.currency)}</span>
+                  </div>
+                )}
+                {settings.customerReceiptShowRemainingBalance !== false && (
+                  <div className="flex justify-between text-red-600 font-bold text-xs pt-1 border-t border-dashed border-slate-200">
+                    <span>Remaining:</span>
+                    <span>{formatCurrency(remainingBalance, settings.currency)}</span>
+                  </div>
+                )}
+                {settings.showPaymentStatus !== false && (
+                  <div className="flex justify-between text-[11px] font-sans pt-0.5">
+                    <span className="text-slate-500">Payment Status:</span>
+                    <span className="font-semibold text-[#0D3791]">{paymentStatus}</span>
+                  </div>
+                )}
               </div>
-              {discount > 0 && (
-                <div className="flex justify-between text-slate-500">
-                  <span>Discount:</span>
-                  <span>- Rs {discount.toLocaleString()}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-emerald-700 font-semibold">
-                <span>Paid Amount:</span>
-                <span>Rs {advancePaid.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between text-red-600 font-bold text-xs pt-1 border-t border-dashed border-slate-200">
-                <span>Remaining:</span>
-                <span>Rs {remainingBalance.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between text-[11px] font-sans pt-0.5">
-                <span className="text-slate-500">Payment Status:</span>
-                <span className="font-semibold text-[#0D3791]">{paymentStatus}</span>
-              </div>
-            </div>
+            )}
 
             {/* Footer */}
-            <div className="text-center pt-1 text-[10px] text-slate-500 font-sans space-y-0.5">
-              <p className="font-semibold text-slate-700">{settings.footerMessage || 'Thank you for choosing us!'}</p>
-              <p>Please present this customer receipt upon collection.</p>
-            </div>
+            {settings.customerReceiptShowFooterMessage !== false && (
+              <div className="text-center pt-1 text-[10px] text-slate-500 font-sans space-y-0.5">
+                <p className="font-semibold text-slate-700">{settings.receiptFooter || 'Thank you for choosing us!'}</p>
+                <p>Please present this customer receipt upon collection.</p>
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}

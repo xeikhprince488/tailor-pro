@@ -14,7 +14,7 @@ const appLogPath = path.join(logsDir, 'app.log');
 const errorLogPath = path.join(logsDir, 'error.log');
 const databaseLogPath = path.join(logsDir, 'database.log');
 
-function formatLogMessage(level: LogLevel, message: string, meta?: any): string {
+function formatLogMessage(level: LogLevel, message: string, meta?: unknown): string {
   const timestamp = new Date().toISOString();
   const metaStr = meta ? ` | ${JSON.stringify(meta)}` : '';
   return `[${timestamp}] [${level}] ${message}${metaStr}\n`;
@@ -29,19 +29,19 @@ function writeToFile(filePath: string, content: string) {
 }
 
 export const logger = {
-  info: (message: string, meta?: any) => {
+  info: (message: string, meta?: unknown) => {
     const formatted = formatLogMessage('INFO', message, meta);
     console.log(`ℹ️  [INFO] ${message}`, meta || '');
     writeToFile(appLogPath, formatted);
   },
 
-  warn: (message: string, meta?: any) => {
+  warn: (message: string, meta?: unknown) => {
     const formatted = formatLogMessage('WARN', message, meta);
     console.warn(`⚠️  [WARN] ${message}`, meta || '');
     writeToFile(appLogPath, formatted);
   },
 
-  error: (message: string, error?: any) => {
+  error: (message: string, error?: unknown) => {
     const meta = error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : error;
     const formatted = formatLogMessage('ERROR', message, meta);
     console.error(`❌ [ERROR] ${message}`, error || '');
@@ -49,19 +49,19 @@ export const logger = {
     writeToFile(appLogPath, formatted);
   },
 
-  database: (message: string, meta?: any) => {
+  database: (message: string, meta?: unknown) => {
     const formatted = formatLogMessage('DATABASE', message, meta);
     console.log(`🗄️  [DATABASE] ${message}`, meta || '');
     writeToFile(databaseLogPath, formatted);
   },
 
-  backup: (message: string, meta?: any) => {
+  backup: (message: string, meta?: unknown) => {
     const formatted = formatLogMessage('BACKUP', message, meta);
     console.log(`💾 [BACKUP] ${message}`, meta || '');
     writeToFile(appLogPath, formatted);
   },
 
-  restore: (message: string, meta?: any) => {
+  restore: (message: string, meta?: unknown) => {
     const formatted = formatLogMessage('RESTORE', message, meta);
     console.log(`🔄 [RESTORE] ${message}`, meta || '');
     writeToFile(appLogPath, formatted);

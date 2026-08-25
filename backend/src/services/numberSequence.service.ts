@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 
 export type SequenceType = 'CUSTOMER' | 'ORDER' | 'WORKER' | 'RECEIPT';
@@ -7,9 +8,8 @@ export class NumberSequenceService {
    * Generates next sequence number atomically inside a Prisma transaction.
    * Accepts an optional existing transaction client `tx` to avoid nested transaction timeouts.
    */
-  async getNextSequence(type: SequenceType, customPrefix?: string, txClient?: unknown): Promise<{ formatted: string; seq: number }> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const execute = async (tx: any) => {
+  async getNextSequence(type: SequenceType, customPrefix?: string, txClient?: Prisma.TransactionClient): Promise<{ formatted: string; seq: number }> {
+    const execute = async (tx: Prisma.TransactionClient) => {
       const defaultPrefix = type === 'CUSTOMER' ? 'CUS' : type === 'ORDER' ? 'ORD' : type === 'WORKER' ? 'WRK' : 'RCT';
       const prefix = customPrefix || defaultPrefix;
 

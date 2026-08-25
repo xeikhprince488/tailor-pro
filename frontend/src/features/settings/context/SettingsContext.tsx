@@ -1,185 +1,60 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-
-export interface ShopSettings {
-  // 1. Shop Info
-  shopName: string;
-  shopPhone: string;
-  alternativePhone: string;
-  shopAddress: string;
-  city: string;
-  email: string;
-  website: string;
-  footerMessage: string;
-  logoUrl: string | null;
-
-  // 2. Receipt Settings
-  receiptWidth: '58mm' | '80mm';
-  showShopLogo: boolean;
-  showShopPhone: boolean;
-  showShopAddress: boolean;
-  showCustomerPhone: boolean;
-  showOrderNumber: boolean;
-  showCustomerNumber: boolean;
-  showPaymentSummary: boolean;
-  showFooterMessage: boolean;
-
-  // Customer Receipt specific
-  customerReceiptShowLogo: boolean;
-  customerReceiptShowName: boolean;
-  customerReceiptShowAddress: boolean;
-  customerReceiptShowPhone: boolean;
-  customerReceiptShowCustomerNumber: boolean;
-  customerReceiptShowCustomerName: boolean;
-  customerReceiptShowCustomerPhone: boolean;
-  customerReceiptShowOrderNumber: boolean;
-  customerReceiptShowBookingDate: boolean;
-  customerReceiptShowDeliveryDate: boolean;
-  customerReceiptShowCategory: boolean;
-  customerReceiptShowTotalAmount: boolean;
-  customerReceiptShowDiscount: boolean;
-  customerReceiptShowAdvance: boolean;
-  customerReceiptShowRemainingBalance: boolean;
-  customerReceiptShowPriority: boolean;
-  customerReceiptShowStatus: boolean;
-  customerReceiptShowFooterMessage: boolean;
-
-  // Worker Receipt specific
-  workerReceiptShowLogo: boolean;
-  workerReceiptShowShopName: boolean;
-  workerReceiptShowOrderNumber: boolean;
-  workerReceiptShowCustomerNumber: boolean;
-  workerReceiptShowCustomerName: boolean;
-  workerReceiptShowWorkerId: boolean;
-  workerReceiptShowWorkerName: boolean;
-  workerReceiptShowCategory: boolean;
-  workerReceiptShowBookingDate: boolean;
-  workerReceiptShowDeliveryDate: boolean;
-  workerReceiptShowPriority: boolean;
-  workerReceiptShowMeasurements: boolean;
-  workerReceiptShowDesignInfo: boolean;
-  workerReceiptShowSpecialInstructions: boolean;
-  workerReceiptShowFooterMessage: boolean;
-
-  // 3. Order Settings
-  orderPrefix: string;
-  customerPrefix: string;
-  workerPrefix: string;
-  startingOrderNumber: number;
-
-  // 4. Customer Settings
-  requireCustomerName: boolean;
-  requirePhoneNumber: boolean;
-  allowAlternativePhone: boolean;
-  allowAddress: boolean;
-  allowCity: boolean;
-  allowNotes: boolean;
-  enableSearchByCustomerNumber: boolean;
-  enableSearchByName: boolean;
-  enableSearchByPhone: boolean;
-
-  // 5. Worker Settings
-  requireWorkerPhone: boolean;
-  allowWorkerNotes: boolean;
-  defaultWorkerStatus: 'Active' | 'Inactive';
-
-  // 6. Appearance
-  theme: 'System' | 'Light' | 'Dark';
-  sidebarCollapsed: boolean;
-}
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { settingsService } from '@/services/settingsService';
+import type { ShopSettings, CurrencyOption, DateFormatOption, ReceiptWidthOption, DefaultSortOption, ThemeOption } from '@/types';
 
 export const defaultSettings: ShopSettings = {
-  // 1. Shop Info
-  shopName: 'Tailor Pro',
-  shopPhone: '+92 300 1234567',
-  alternativePhone: '+92 321 7654321',
-  shopAddress: 'Main Commercial Market, Block B, Suite 102',
-  city: 'Lahore',
-  email: 'contact@tailorpro.com',
-  website: 'www.tailorpro.com',
-  footerMessage: 'Thank you for choosing Tailor Pro. We value your trust.',
+  shopName: 'Ahmad Tailors',
+  shopAddress: 'Main Bazar, Burewala',
+  shopPhone: '0300-1234567',
+  shopEmail: 'contact@ahmadtailors.com',
+  city: 'Burewala',
   logoUrl: null,
 
-  // 2. Receipt Settings
-  receiptWidth: '80mm',
-  showShopLogo: true,
-  showShopPhone: true,
-  showShopAddress: true,
-  showCustomerPhone: true,
-  showOrderNumber: true,
-  showCustomerNumber: true,
-  showPaymentSummary: true,
-  showFooterMessage: true,
+  theme: 'Light' as ThemeOption,
+  currency: 'PKR' as CurrencyOption,
+  dateFormat: 'YYYY-MM-DD' as DateFormatOption,
+  defaultOrderSort: 'newest' as DefaultSortOption,
 
-  customerReceiptShowLogo: true,
+  receiptWidth: '80mm' as ReceiptWidthOption,
+  receiptFooter: 'Thank you for visiting Ahmad Tailors.',
+  showShopAddress: true,
+  showShopPhone: true,
+  showShopLogo: true,
+  showPaymentSummary: true,
+  showPaymentStatus: true,
+  showWorkerName: true,
+
   customerReceiptShowName: true,
   customerReceiptShowAddress: true,
   customerReceiptShowPhone: true,
+  customerReceiptShowOrderNumber: true,
   customerReceiptShowCustomerNumber: true,
   customerReceiptShowCustomerName: true,
   customerReceiptShowCustomerPhone: true,
-  customerReceiptShowOrderNumber: true,
   customerReceiptShowBookingDate: true,
   customerReceiptShowDeliveryDate: true,
   customerReceiptShowCategory: true,
+  customerReceiptShowPriority: true,
+  customerReceiptShowStatus: true,
   customerReceiptShowTotalAmount: true,
   customerReceiptShowDiscount: true,
   customerReceiptShowAdvance: true,
   customerReceiptShowRemainingBalance: true,
-  customerReceiptShowPriority: true,
-  customerReceiptShowStatus: true,
   customerReceiptShowFooterMessage: true,
-
-  workerReceiptShowLogo: true,
-  workerReceiptShowShopName: true,
-  workerReceiptShowOrderNumber: true,
-  workerReceiptShowCustomerNumber: true,
-  workerReceiptShowCustomerName: true,
-  workerReceiptShowWorkerId: true,
-  workerReceiptShowWorkerName: true,
-  workerReceiptShowCategory: true,
-  workerReceiptShowBookingDate: true,
-  workerReceiptShowDeliveryDate: true,
-  workerReceiptShowPriority: true,
-  workerReceiptShowMeasurements: true,
-  workerReceiptShowDesignInfo: true,
-  workerReceiptShowSpecialInstructions: true,
-  workerReceiptShowFooterMessage: true,
-
-  // 3. Order Settings
-  orderPrefix: 'ORD',
-  customerPrefix: 'CUS',
-  workerPrefix: 'WRK',
-  startingOrderNumber: 1,
-
-  // 4. Customer Settings
-  requireCustomerName: true,
-  requirePhoneNumber: true,
-  allowAlternativePhone: true,
-  allowAddress: true,
-  allowCity: true,
-  allowNotes: true,
-  enableSearchByCustomerNumber: true,
-  enableSearchByName: true,
-  enableSearchByPhone: true,
-
-  // 5. Worker Settings
-  requireWorkerPhone: true,
-  allowWorkerNotes: true,
-  defaultWorkerStatus: 'Active',
-
-  // 6. Appearance
-  theme: 'Light',
-  sidebarCollapsed: false,
 };
 
 interface SettingsContextValue {
   settings: ShopSettings;
   draftSettings: ShopSettings;
+  loading: boolean;
+  saving: boolean;
   hasUnsavedChanges: boolean;
   updateDraftSettings: (partial: Partial<ShopSettings>) => void;
-  saveSettings: () => void;
+  toggleTheme: () => Promise<void>;
+  saveSettings: () => Promise<ShopSettings>;
   discardChanges: () => void;
-  resetSettingsToDefault: () => void;
+  resetSettingsToDefault: () => Promise<ShopSettings>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -193,24 +68,94 @@ export function useSettingsContext(): SettingsContextValue {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [savedSettings, setSavedSettings] = useState<ShopSettings>(defaultSettings);
   const [draftSettings, setDraftSettings] = useState<ShopSettings>(defaultSettings);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+
+  const fetchSettings = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await settingsService.getSettings();
+      setSavedSettings(data);
+      setDraftSettings(data);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load settings from database';
+      toast.error('Unable to load settings', { description: msg });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+  useEffect(() => {
+    const isDark =
+      draftSettings.theme === 'Dark' ||
+      (draftSettings.theme === 'System' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [draftSettings.theme]);
 
   const hasUnsavedChanges = JSON.stringify(savedSettings) !== JSON.stringify(draftSettings);
 
   const updateDraftSettings = useCallback((partial: Partial<ShopSettings>) => {
-    setDraftSettings((prev) => ({ ...prev, ...partial }));
+    setDraftSettings((prev: ShopSettings) => ({ ...prev, ...partial }));
   }, []);
 
-  const saveSettings = useCallback(() => {
-    setSavedSettings(draftSettings);
+  const toggleTheme = useCallback(async () => {
+    const nextTheme: ThemeOption = draftSettings.theme === 'Dark' ? 'Light' : 'Dark';
+    setDraftSettings((prev: ShopSettings) => ({ ...prev, theme: nextTheme }));
+    try {
+      const updated = await settingsService.updateSettings({ theme: nextTheme });
+      setSavedSettings(updated);
+      setDraftSettings(updated);
+      toast.success(`Switched to ${nextTheme} Mode`);
+    } catch {
+      // Toast handled by service if error
+    }
+  }, [draftSettings.theme]);
+
+  const saveSettings = useCallback(async (): Promise<ShopSettings> => {
+    try {
+      setSaving(true);
+      const updated = await settingsService.updateSettings(draftSettings);
+      setSavedSettings(updated);
+      setDraftSettings(updated);
+      toast.success('Settings saved successfully.');
+      return updated;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to save settings';
+      toast.error('Save Failed', { description: msg });
+      throw err;
+    } finally {
+      setSaving(false);
+    }
   }, [draftSettings]);
 
   const discardChanges = useCallback(() => {
     setDraftSettings(savedSettings);
+    toast.info('Unsaved changes discarded');
   }, [savedSettings]);
 
-  const resetSettingsToDefault = useCallback(() => {
-    setSavedSettings(defaultSettings);
-    setDraftSettings(defaultSettings);
+  const resetSettingsToDefault = useCallback(async (): Promise<ShopSettings> => {
+    try {
+      setSaving(true);
+      const defaults = await settingsService.resetSettings();
+      setSavedSettings(defaults);
+      setDraftSettings(defaults);
+      toast.success('Settings reset to factory defaults.');
+      return defaults;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to reset settings';
+      toast.error('Reset Failed', { description: msg });
+      throw err;
+    } finally {
+      setSaving(false);
+    }
   }, []);
 
   return (
@@ -218,8 +163,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       value={{
         settings: savedSettings,
         draftSettings,
+        loading,
+        saving,
         hasUnsavedChanges,
         updateDraftSettings,
+        toggleTheme,
         saveSettings,
         discardChanges,
         resetSettingsToDefault,

@@ -1,6 +1,40 @@
 // ── Auth ─────────────────────────────────────────────────────────────────────
-export interface User { id: string; username: string; displayName: string; role: string; avatar?: string; }
-export interface AuthState { user: User | null; isAuthenticated: boolean; }
+export interface User {
+  id: string;
+  username: string;
+  displayName?: string;
+  name?: string;
+  role: string;
+  avatar?: string;
+}
+
+// ── Auth Module (Module 14) ───────────────────────────────────────────────────
+export type UserRole = 'ADMIN' | 'STAFF';
+
+export interface UserResponse {
+  id: string;
+  name: string;
+  username: string;
+  role: UserRole;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthSession {
+  user: UserResponse;
+  token: string;
+}
+
+export interface SetupStatusResponse {
+  hasUsers: boolean;
+}
+
+export interface AuthState {
+  user: UserResponse | null;
+  isAuthenticated: boolean;
+}
 
 // ── Categories (Module 2) ─────────────────────────────────────────────────────
 export type CategoryStatus = 'Active' | 'Inactive';
@@ -246,5 +280,97 @@ export interface BackupStatusInfo {
   assetsCount: number;
   isHealthy: boolean;
 }
+
+// ── Shop Settings (Module 11) ─────────────────────────────────────────────────
+export type CurrencyOption = 'PKR' | 'USD' | 'EUR' | 'GBP' | 'INR' | 'AED' | 'SAR';
+export type DateFormatOption = 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
+export type ReceiptWidthOption = '80mm' | '58mm';
+export type DefaultSortOption = 'newest' | 'oldest' | 'orderNumberAsc' | 'orderNumberDesc';
+export type ThemeOption = 'Light' | 'Dark' | 'System';
+
+export interface ShopSettings {
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopEmail: string;
+  city: string;
+  logoUrl?: string | null;
+
+  theme: ThemeOption;
+  currency: CurrencyOption;
+  dateFormat: DateFormatOption;
+  defaultOrderSort: DefaultSortOption;
+
+  receiptWidth: ReceiptWidthOption;
+  receiptFooter: string;
+  showShopAddress: boolean;
+  showShopPhone: boolean;
+  showShopLogo: boolean;
+  showPaymentSummary: boolean;
+  showPaymentStatus: boolean;
+  showWorkerName: boolean;
+
+  customerReceiptShowName: boolean;
+  customerReceiptShowAddress: boolean;
+  customerReceiptShowPhone: boolean;
+  customerReceiptShowOrderNumber: boolean;
+  customerReceiptShowCustomerNumber: boolean;
+  customerReceiptShowCustomerName: boolean;
+  customerReceiptShowCustomerPhone: boolean;
+  customerReceiptShowBookingDate: boolean;
+  customerReceiptShowDeliveryDate: boolean;
+  customerReceiptShowCategory: boolean;
+  customerReceiptShowPriority: boolean;
+  customerReceiptShowStatus: boolean;
+  customerReceiptShowTotalAmount: boolean;
+  customerReceiptShowDiscount: boolean;
+  customerReceiptShowAdvance: boolean;
+  customerReceiptShowRemainingBalance: boolean;
+  customerReceiptShowFooterMessage: boolean;
+}
+
+// ── Dashboard Types ──────────────────────────────────────────────────────────
+export interface DashboardSummary {
+  totalCustomers: number;
+  pendingOrders: number;
+  completedOrders: number;
+  todaysOrders: number;
+}
+
+export interface WeeklyOrderData {
+  day: string;
+  orders: number;
+}
+
+export interface MonthlyRevenueData {
+  month: string;
+  revenue: number;
+}
+
+export interface CategoryOrderData {
+  name: string;
+  orders: number;
+  percentage: number;
+  color: string;
+}
+
+export interface BusinessSummaryData {
+  totalOrders: number;
+  completionRate: number;
+  avgOrderValue: number;
+  topCategory: string;
+  totalRevenue: number;
+  newThisMonth: number;
+}
+
+export interface DashboardResponseData {
+  summary: DashboardSummary;
+  weeklyOrders: WeeklyOrderData[];
+  monthlyRevenue: MonthlyRevenueData[];
+  ordersByCategory: CategoryOrderData[];
+  businessSummary: BusinessSummaryData;
+}
+
+
 
 
