@@ -20,16 +20,41 @@ export const APPLICATION_VERSION = '1.0.0';
 export const SCHEMA_VERSION = '1.0.0';
 
 export class BackupService {
+  /**
+   * Returns the SQLite database file path.
+   * In Electron (production) the DB lives in APPDATA_DIR/data/dev.db.
+   * In dev (npm run dev / direct node) it falls back to prisma/dev.db.
+   */
   private getDbPath(): string {
+    const appdataDir = process.env.APPDATA_DIR;
+    if (appdataDir) {
+      return path.join(appdataDir, 'data', 'dev.db');
+    }
+    // Fallback: dev environment
     return path.resolve(process.cwd(), 'prisma', 'dev.db');
   }
 
+  /**
+   * Returns the assets directory path.
+   * In Electron it lives in APPDATA_DIR/assets.
+   */
   private getAssetsDir(): string {
+    const appdataDir = process.env.APPDATA_DIR;
+    if (appdataDir) {
+      return path.join(appdataDir, 'assets');
+    }
     return path.resolve(process.cwd(), 'assets');
   }
 
+  /**
+   * Returns the backups directory path (creates it if missing).
+   * In Electron it lives in APPDATA_DIR/backups.
+   */
   private getBackupsDir(): string {
-    const dir = path.resolve(process.cwd(), 'backups');
+    const appdataDir = process.env.APPDATA_DIR;
+    const dir = appdataDir
+      ? path.join(appdataDir, 'backups')
+      : path.resolve(process.cwd(), 'backups');
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }

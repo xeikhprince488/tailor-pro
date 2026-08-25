@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ================================================================
+   BASE LAYER
+   ================================================================ */
 @layer base {
   :root {
     --color-primary: #2563EB;
@@ -25,6 +28,8 @@
     padding: 0;
   }
 
+  html { scroll-behavior: smooth; }
+
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--color-bg);
@@ -33,84 +38,267 @@
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  html.dark {
-    color-scheme: dark;
-    background-color: #0f172a;
-    color: #ffffff;
-  }
-
-  html.dark body {
-    background-color: #0f172a;
-    color: #ffffff;
-  }
-
-  html.dark .card {
-    background-color: #1e293b;
-    border-color: #334155;
-    color: #ffffff;
-  }
 }
 
+/* ================================================================
+   UTILITIES LAYER — custom reusable classes
+   ================================================================ */
 @layer utilities {
   .card {
     background: var(--color-card);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
-  .card-hover {
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-  }
-
+  .card-hover { transition: box-shadow 0.2s ease, transform 0.2s ease; }
   .card-hover:hover {
     box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
     transform: translateY(-1px);
   }
 
   .sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    color: #94a3b8;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    text-decoration: none;
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 8px;
+    color: #94a3b8; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s ease; text-decoration: none;
   }
+  .sidebar-link:hover { background: var(--color-sidebar-hover); color: #f1f5f9; }
+  .sidebar-link.active { background: var(--color-sidebar-active); color: #ffffff; }
 
-  .sidebar-link:hover {
-    background: var(--color-sidebar-hover);
-    color: #f1f5f9;
-  }
-
-  .sidebar-link.active {
-    background: var(--color-sidebar-active);
-    color: #ffffff;
-  }
+  /* Badges — light mode */
+  .badge-success { background-color: #dcfce7; color: #16a34a; }
+  .badge-danger  { background-color: #fee2e2; color: #dc2626; }
+  .badge-warning { background-color: #fef9c3; color: #ca8a04; }
+  .badge-primary { background-color: #dbeafe; color: #2563eb; }
 }
 
-/* Scrollbar */
+/* ================================================================
+   DARK MODE — OUTSIDE @layer so beats all Tailwind utilities.
+   Strategy: set safe off-white default, preserve badge/status
+   colors by not overriding them with *.
+   ================================================================ */
+
+/* --- CSS variable overrides --- */
+html.dark {
+  color-scheme: dark;
+  --color-bg: #0f172a;
+  --color-card: #1e293b;
+  --color-border: #334155;
+  --color-text: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-muted: #64748b;
+  --color-primary: #3b82f6;
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+}
+
+/* --- Page background --- */
+html.dark body { background-color: #0f172a !important; }
+
+/* --- ALL text → WHITE in dark mode.
+   We then RE-APPLY badge/status colors below with !important
+   so they override this universal rule.                        --- */
+html.dark *:not(svg):not(path):not(circle):not(rect):not(polyline):not(line) {
+  color: #ffffff !important;
+}
+
+/* --- Restore muted/secondary text to readable grey --- */
+html.dark .text-slate-400,
+html.dark .text-slate-500,
+html.dark .text-gray-400,
+html.dark .text-gray-500,
+html.dark [class*="text-muted"] {
+  color: #94a3b8 !important;
+}
+
+/* --- Card & ALL light surface backgrounds → darkened --- */
+html.dark .card { background-color: #1e293b !important; border-color: #334155 !important; }
+html.dark [class*="bg-white"]        { background-color: #1e293b !important; }
+html.dark [class*="bg-slate-50"]     { background-color: #1e293b !important; }
+html.dark [class*="bg-slate-100"]    { background-color: #1e293b !important; }
+html.dark [class*="bg-gray-50"]      { background-color: #1e293b !important; }
+html.dark [class*="bg-gray-100"]     { background-color: #1e293b !important; }
+
+/* Colored light backgrounds → dark tinted versions */
+html.dark [class*="bg-blue-50"]      { background-color: rgba(30,58,138,0.35)  !important; }
+html.dark [class*="bg-blue-100"]     { background-color: rgba(30,58,138,0.35)  !important; }
+html.dark [class*="bg-indigo-50"]    { background-color: rgba(49,46,129,0.35)  !important; }
+html.dark [class*="bg-violet-50"]    { background-color: rgba(76,29,149,0.35)  !important; }
+html.dark [class*="bg-purple-50"]    { background-color: rgba(88,28,135,0.35)  !important; }
+html.dark [class*="bg-green-50"]     { background-color: rgba(20,83,45,0.35)   !important; }
+html.dark [class*="bg-green-100"]    { background-color: rgba(20,83,45,0.35)   !important; }
+html.dark [class*="bg-emerald-50"]   { background-color: rgba(6,78,59,0.35)    !important; }
+html.dark [class*="bg-teal-50"]      { background-color: rgba(19,78,74,0.35)   !important; }
+html.dark [class*="bg-red-50"]       { background-color: rgba(127,29,29,0.35)  !important; }
+html.dark [class*="bg-red-100"]      { background-color: rgba(127,29,29,0.35)  !important; }
+html.dark [class*="bg-rose-50"]      { background-color: rgba(136,19,55,0.35)  !important; }
+html.dark [class*="bg-orange-50"]    { background-color: rgba(124,45,18,0.35)  !important; }
+html.dark [class*="bg-orange-100"]   { background-color: rgba(124,45,18,0.35)  !important; }
+html.dark [class*="bg-amber-50"]     { background-color: rgba(120,53,15,0.35)  !important; }
+html.dark [class*="bg-amber-100"]    { background-color: rgba(120,53,15,0.35)  !important; }
+html.dark [class*="bg-yellow-50"]    { background-color: rgba(113,63,18,0.35)  !important; }
+html.dark [class*="bg-yellow-100"]   { background-color: rgba(113,63,18,0.35)  !important; }
+html.dark [class*="bg-pink-50"]      { background-color: rgba(131,24,67,0.35)  !important; }
+
+/* The specific custom EBF0FB sidebar active color */
+html.dark [class*="bg-\\[\\#EBF0FB\\]"] { background-color: rgba(30,58,138,0.3) !important; }
+
+/* --- Preserve colored badge text — lighter versions in dark mode --- */
+html.dark .badge-success { background-color: rgba(20,83,45,0.5)    !important; color: #86efac !important; }
+html.dark .badge-danger  { background-color: rgba(127,29,29,0.5)   !important; color: #fca5a5 !important; }
+html.dark .badge-warning { background-color: rgba(113,63,18,0.5)   !important; color: #fde68a !important; }
+html.dark .badge-primary { background-color: rgba(30,58,138,0.5)   !important; color: #93c5fd !important; }
+
+/* --- Restore colored icon/text that should NOT be white ---
+   These are colored elements (status icons, accent labels, etc.)
+   where we want the lighter pastel version, not pure white.      --- */
+
+/* Amber / warning text */
+html.dark [class*="text-amber"],
+html.dark [class*="text-yellow"] { color: #fde68a !important; }
+
+/* Violet / purple text */
+html.dark [class*="text-violet"],
+html.dark [class*="text-purple"] { color: #c4b5fd !important; }
+
+/* Emerald / teal text */
+html.dark [class*="text-emerald"],
+html.dark [class*="text-teal"]   { color: #6ee7b7 !important; }
+
+/* Green success text */
+html.dark [class*="text-green"]  { color: #86efac !important; }
+
+/* Red / rose / danger text */
+html.dark [class*="text-red"],
+html.dark [class*="text-rose"]   { color: #fca5a5 !important; }
+
+/* Orange text */
+html.dark [class*="text-orange"] { color: #fdba74 !important; }
+
+/* Pink text */
+html.dark [class*="text-pink"]   { color: #f9a8d4 !important; }
+
+/* Blue text — lighter shade in dark */
+html.dark [class*="text-blue"],
+html.dark [class*="text-indigo"],
+html.dark [class*="text-sky"]    { color: #93c5fd !important; }
+
+/* Restore white explicitly wherever specified — don't let above rules touch it */
+html.dark [class*="text-white"]  { color: #ffffff !important; }
+
+/* --- Borders --- */
+html.dark [class*="border-slate"],
+html.dark [class*="border-gray"],
+html.dark [class*="border-blue-1"],
+html.dark [class*="divide-slate"]  { border-color: #334155 !important; }
+
+/* Colored alert borders → darker matching shade */
+html.dark [class*="border-red"]    { border-color: #991b1b !important; }
+html.dark [class*="border-amber"]  { border-color: #92400e !important; }
+html.dark [class*="border-yellow"] { border-color: #854d0e !important; }
+html.dark [class*="border-orange"] { border-color: #9a3412 !important; }
+html.dark [class*="border-green"]  { border-color: #166534 !important; }
+html.dark [class*="border-emerald"]{ border-color: #065f46 !important; }
+html.dark [class*="border-violet"] { border-color: #5b21b6 !important; }
+html.dark [class*="border-purple"] { border-color: #6b21a8 !important; }
+html.dark [class*="border-blue-2"],
+html.dark [class*="border-blue-3"] { border-color: #1d4ed8 !important; }
+
+/* ===== SONNER TOAST — dark mode theme ===== */
+html.dark [data-sonner-toaster] {
+  --normal-bg:     #1e293b;
+  --normal-border: #334155;
+  --normal-text:   #f1f5f9;
+}
+html.dark [data-sonner-toast] {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark [data-sonner-toast][data-type="success"] {
+  background-color: rgba(20,83,45,0.85) !important;
+  border-color: #166534 !important;
+  color: #bbf7d0 !important;
+}
+html.dark [data-sonner-toast][data-type="error"] {
+  background-color: rgba(127,29,29,0.85) !important;
+  border-color: #991b1b !important;
+  color: #fecaca !important;
+}
+html.dark [data-sonner-toast][data-type="warning"] {
+  background-color: rgba(120,53,15,0.85) !important;
+  border-color: #92400e !important;
+  color: #fde68a !important;
+}
+html.dark [data-sonner-toast][data-type="info"] {
+  background-color: rgba(30,58,138,0.85) !important;
+  border-color: #1d4ed8 !important;
+  color: #bfdbfe !important;
+}
+/* Sonner toast title & description */
+html.dark [data-title],
+html.dark [data-description] { color: inherit !important; }
+html.dark [data-close-button] { background-color: #334155 !important; color: #f1f5f9 !important; }
+
+/* --- Inputs, selects, textareas --- */
+html.dark input, html.dark textarea, html.dark select {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
+
+/* --- Buttons (non-colored, plain bg) --- */
+html.dark button:not([class*="bg-"]):not([class*="text-white"]) { color: #f1f5f9; }
+
+/* --- Tables --- */
+html.dark table { color: #f1f5f9; }
+html.dark thead { background-color: #1e293b; }
+html.dark thead th { color: #94a3b8 !important; }
+html.dark tbody tr { border-color: #334155; }
+html.dark tbody tr:hover { background-color: rgba(51,65,85,0.5); }
+html.dark td, html.dark th { border-color: #334155; }
+
+/* --- Modal / Dialog --- */
+html.dark [role="dialog"] {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark [data-radix-popper-content-wrapper] > * {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+html.dark [role="listbox"], html.dark [role="option"] {
+  background-color: #1e293b !important; color: #f1f5f9 !important;
+}
+html.dark [role="option"]:hover,
+html.dark [role="option"][data-highlighted] { background-color: #334155 !important; }
+
+/* --- Card hover --- */
+html.dark .card-hover:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important; }
+
+/* --- Stat cards & section backgrounds --- */
+html.dark [class*="bg-[#F8FAFC]"],
+html.dark [class*="bg-slate-100"],
+html.dark [class*="bg-gray-100"] { background-color: #0f172a !important; }
+
+/* ================================================================
+   SCROLLBAR
+   ================================================================ */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-/* Hide number input spinners */
+/* ================================================================
+   HIDE NUMBER SPINNERS
+   ================================================================ */
 input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-input[type="number"] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }

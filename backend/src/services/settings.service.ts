@@ -17,7 +17,7 @@ export const ALLOWED_DEFAULT_SORTS: DefaultSortOption[] = ['newest', 'oldest', '
 export const ALLOWED_THEMES: Array<'Light' | 'Dark' | 'System'> = ['Light', 'Dark', 'System'];
 
 export const DEFAULT_SETTINGS: ShopSettings = {
-  shopName: 'Ahmad Tailors',
+  shopName: 'Tailor Pro',
   shopAddress: 'Main Bazar, Burewala',
   shopPhone: '0300-1234567',
   shopEmail: 'info-[#0D3791]@tailors.com',
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   defaultOrderSort: 'newest',
 
   receiptWidth: '80mm',
-  receiptFooter: 'Thank you for visiting Ahmad Tailors.',
+  receiptFooter: 'Thank you for visiting Tailor Pro.',
   showShopAddress: true,
   showShopPhone: true,
   showShopLogo: true,

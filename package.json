@@ -11,7 +11,7 @@
     "build:frontend": "cd frontend && npm run build",
     "build": "npm run build:backend && npm run build:frontend",
     "start": "electron .",
-    "dist": "npm run build && electron-builder --win zip dir"
+    "dist": "npm run build && electron-builder --win nsis dir"
   },
   "build": {
     "appId": "com.tailorshop.management",
@@ -19,38 +19,67 @@
     "copyright": "Copyright © 2026 Tailor System",
     "icon": "electron/assets/main_logo.ico",
     "asar": true,
-    "asarUnpack": [
-      "**/node_modules/@prisma/engines/**",
-      "**/electron/template.db"
-    ],
     "directories": {
       "output": "release"
     },
     "files": [
       "electron/**/*",
       "frontend/dist/**/*",
-      "backend/dist/**/*",
-      "backend/prisma/**/*",
-      "backend/package.json",
-      "backend/node_modules/**/*"
+      "!backend/**/*",
+      "!backend/node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "backend/dist",
+        "to": "backend/dist"
+      },
+      {
+        "from": "backend/node_modules",
+        "to": "backend/node_modules"
+      },
+      {
+        "from": "backend/prisma",
+        "to": "backend/prisma"
+      },
+      {
+        "from": "backend/package.json",
+        "to": "backend/package.json"
+      },
+      {
+        "from": "electron/template.db",
+        "to": "template.db",
+        "filter": ["**/*"]
+      }
     ],
     "win": {
       "icon": "electron/assets/main_logo.ico",
       "target": [
         {
-          "target": "zip",
-          "arch": [
-            "x64"
-          ]
+          "target": "nsis",
+          "arch": ["x64"]
         },
         {
           "target": "dir",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ],
       "verifyUpdateCodeSignature": false
     },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "electron/assets/main_logo.ico",
+      "uninstallerIcon": "electron/assets/main_logo.ico",
+      "installerHeaderIcon": "electron/assets/main_logo.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tailor Shop Management System",
+      "artifactName": "Tailor-Shop-Setup-${version}.exe"
+    },
     "forceCodeSigning": false
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
   }
+}

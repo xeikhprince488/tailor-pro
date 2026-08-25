@@ -32,7 +32,7 @@ async function runOrderModuleTests() {
 
     // Setup Test Customer
     const testCust = await customerService.createCustomer({
-      name: 'Ahmad Fareed',
+      name: 'Tailor Pro',
       phone: '03001234567',
       address: '123 Main St, Lahore',
     });

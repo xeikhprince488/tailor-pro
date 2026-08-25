@@ -3,11 +3,14 @@ import { Toaster } from 'sonner';
 import { AppRouter } from '@/routes/router';
 import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/hooks/useAuth';
+import { TitleBar } from '@/components/layout/TitleBar';
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        {/* Overlaid transparent title bar — fixed position, does NOT push content down */}
+        <TitleBar />
         <AppRouter />
         <Toaster
           position="top-right"

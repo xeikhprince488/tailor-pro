@@ -63,8 +63,14 @@ export const backupService = {
     const formData = new FormData();
     formData.append('file', file);
 
+    // Must include the auth token — route requires authenticate + requireRole('ADMIN')
+    const token = localStorage.getItem('auth_token');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const response = await fetch(`${API_BASE_URL}/backup/restore`, {
       method: 'POST',
+      headers,
       body: formData,
     });
 

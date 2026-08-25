@@ -19,11 +19,12 @@ async function startServer() {
   // 1. Execute complete environment, SQLite PRAGMA & integrity check
   await databaseService.performStartupCheck();
 
-  // 2. Start Express HTTP Server
-  const server = app.listen(config.port, () => {
+  // 2. Start Express HTTP Server — bind to 127.0.0.1 only (blocks LAN access, local desktop only)
+  const server = app.listen(config.port, '127.0.0.1', () => {
     logger.info(`🚀 Tailor Shop API Server running in [${config.nodeEnv}] mode on http://localhost:${config.port}`);
     logger.info(`📡 Health Check Endpoint: http://localhost:${config.port}/api/health`);
   });
+
 
   // Graceful shutdown
   const shutdown = async (signal: string) => {

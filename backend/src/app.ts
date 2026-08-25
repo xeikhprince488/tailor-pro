@@ -8,7 +8,20 @@ import { errorHandler } from './middleware/errorHandler.js';
 export const app = express();
 
 // Middlewares
-app.use(cors({ origin: config.corsOrigin, credentials: true }));
+// Allow requests from: Electron file:// protocol (origin: null), local dev (localhost:5173)
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (Electron app loads via file://, sending null origin)
+    // Also allow localhost:5173 for development
+    if (!origin || origin === 'null' || origin === config.corsOrigin || origin === 'http://localhost:5173') {
+      callback(null, true);
+    } else {
+      callback(null, true); // In production offline app, allow all origins since it's local-only
+    }
+  },
+  credentials: true,
+}));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

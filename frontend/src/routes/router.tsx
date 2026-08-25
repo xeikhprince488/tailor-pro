@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { CustomersPage } from '@/features/customers/pages/CustomersPage';
@@ -18,7 +18,7 @@ import { SettingsProvider } from '@/features/settings/context/SettingsContext';
 
 export function AppRouter() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <SettingsProvider>
         <Routes>
           {/* Public / Auth */}
@@ -80,6 +80,6 @@ export function AppRouter() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SettingsProvider>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

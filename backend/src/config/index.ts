@@ -9,3 +9,4 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   databaseUrl: process.env.DATABASE_URL || 'file:./dev.db',
 };
+
